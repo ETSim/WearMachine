@@ -1,0 +1,52 @@
+% STEP/DIR wiring of the rig. Build: pdflatex wiring.tex, then
+%   pdftoppm -r 200 -png -singlefile wiring.pdf ../wiring
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\definecolor{accent}{HTML}{1F6F8B}
+\begin{document}
+\sffamily
+\begin{tikzpicture}[
+    box/.style={draw=#1,very thick,rounded corners=3pt,fill=#1!6,minimum width=34mm,align=center},
+    pin/.style={font=\footnotesize\ttfamily},
+    w/.style={very thick,rounded corners=2pt}]
+
+  % PC
+  \node[box=gray,minimum height=12mm] (pc) at (0,4.2) {\textbf{PC}\\\footnotesize IDE Arduino, moniteur série};
+
+  % Arduino
+  \node[box=accent,minimum height=30mm,minimum width=38mm] (ard) at (0,0) {};
+  \node[font=\bfseries,anchor=north] at ($(ard.north)+(0,-1mm)$) {Arduino};
+  \node[font=\footnotesize,anchor=north] at ($(ard.north)+(0,-6mm)$) {Uno, Mega, Nano\ldots};
+  \node[pin,anchor=east] (d3) at ($(ard.east)+(-1mm,-1mm)$) {D3};
+  \node[pin,anchor=east] (d2) at ($(ard.east)+(-1mm,-6mm)$) {D2};
+  \node[pin,anchor=east] (ag) at ($(ard.east)+(-1mm,-11mm)$) {GND};
+
+  % Driver
+  \node[box=orange,minimum height=30mm,minimum width=62mm] (drv) at (8.2,0) {};
+  \node[font=\bfseries,anchor=north] at ($(drv.north)+(0,-1mm)$) {Driver STEP/DIR};
+  \node[font=\footnotesize,anchor=north,align=center] at ($(drv.south)+(0,-1.5mm)$) {A4988, DRV8825, TMC2208, TB6600, DM542\ldots};
+  \node[pin,anchor=west] (step) at ($(drv.west)+(1mm,-1mm)$) {STEP (PUL+)};
+  \node[pin,anchor=west] (dir)  at ($(drv.west)+(1mm,-6mm)$) {DIR (DIR+)};
+  \node[pin,anchor=west] (dg)   at ($(drv.west)+(1mm,-11mm)$) {GND (PUL-, DIR-)};
+  \node[pin,anchor=east] (a)  at ($(drv.east)+(-1mm,6mm)$) {A+ A-};
+  \node[pin,anchor=east] (b)  at ($(drv.east)+(-1mm,1mm)$) {B+ B-};
+  \node[pin,anchor=east] (vm) at ($(drv.east)+(-1mm,-6mm)$) {VMOT +};
+  \node[pin,anchor=east] (vg) at ($(drv.east)+(-1mm,-11mm)$) {GND};
+
+  % Motor and supply
+  \node[box=gray,minimum height=14mm,minimum width=28mm] (mot) at (15.2,2.2) {\textbf{NEMA 17}\\\footnotesize deux bobines};
+  \node[box=red,minimum height=12mm,minimum width=28mm] (psu) at (15.2,-2.4) {\textbf{Alimentation}\\\footnotesize tension du driver};
+
+  % Wires
+  \draw[w,gray] (pc.south) -- node[right,font=\footnotesize]{USB} (ard.north);
+  \draw[w,accent] (d3.east) -- (step.west);
+  \draw[w,accent!60!black] (d2.east) -- (dir.west);
+  \draw[w,black] (ag.east) -- (dg.west);
+  \draw[w,green!50!black] (a.east) -- ++(4mm,0) |- ($(mot.west)+(0,3mm)$);
+  \draw[w,magenta!70!black] (b.east) -- ++(9mm,0) |- ($(mot.west)+(0,-3mm)$);
+  \draw[w,red] (vm.east) -- ++(9mm,0) |- ($(psu.west)+(0,2mm)$);
+  \draw[w,black] (vg.east) -- ++(4mm,0) |- ($(psu.west)+(0,-2mm)$);
+\end{tikzpicture}
+\end{document}
