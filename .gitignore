@@ -169,3 +169,12 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# LaTeX build files
+docs/setup-guide/*.aux
+docs/setup-guide/*.log
+docs/setup-guide/*.out
+docs/setup-guide/*.toc
+docs/setup-guide/*.fls
+docs/setup-guide/*.fdb_latexmk
+docs/setup-guide/main.pdf

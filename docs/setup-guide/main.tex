@@ -1,0 +1,552 @@
+% Guide du banc d'abrasion réciproque et de la numérisation GelSight.
+% Compiler depuis ce dossier :  latexmk -pdf main.tex
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage{microtype}
+\usepackage[margin=2.2cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[locale=FR]{siunitx}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{fancyhdr}
+\usepackage{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../figures/}{../figures/cad/}}
+\sisetup{per-mode=symbol,uncertainty-mode=separate}
+
+\definecolor{accent}{HTML}{1F6F8B}
+\definecolor{note}{HTML}{B5651D}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\newtcolorbox{aconfirmer}{colback=note!6,colframe=note!70,boxrule=0.5pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,title=À confirmer}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}Banc d'abrasion et numérisation GelSight}
+\fancyhead[R]{\small\color{gray}\href{https://github.com/ETSim/WearMachine}{github.com/ETSim/WearMachine}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\fichier}[1]{\texttt{\detokenize{#1}}}
+
+\title{\textbf{Banc d'abrasion réciproque et numérisation GelSight}\\[4pt]
+  \large Guide de montage et d'utilisation}
+\author{Antoine Boucher}
+\date{Mars 2025, révisé en décembre 2026}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{rig-photo.jpg}
+  \caption{Le banc d'abrasion. Un porte-échantillon chargé d'une masse glisse en
+  aller-retour sur une feuille de papier abrasif, guidé par deux rails imprimés.}
+  \label{fig:rig}
+\end{figure}
+
+\vspace{2pt}
+\noindent Ce guide décrit le banc qui a servi à produire les jeux de données de surfaces
+usées, publiés dans le dépôt
+\href{https://github.com/ETSim/WearSurfacesDatasets}{ETSim/WearSurfacesDatasets}. Il explique
+comment il est construit, comment on prépare les échantillons, comment on mène un essai et
+comment on numérise la surface avec le capteur GelSight entre deux paliers d'usure. Les
+fichiers CAO cités se trouvent dans le dépôt
+\href{https://github.com/ETSim/WearMachine}{ETSim/WearMachine}. Les points que les sources
+ne précisent pas sont signalés dans des encadrés \emph{À confirmer} et regroupés à la
+section~\ref{sec:questions}.
+
+\clearpage
+\tableofcontents
+\vspace{1em}
+
+% ---------------------------------------------------------------------------
+\section{Principe}
+\label{sec:principe}
+
+Le banc use un échantillon de façon contrôlée : un porte-échantillon lesté est entraîné
+en aller-retour sur du papier abrasif, à charge et vitesse constantes. À des distances de
+glissement fixées d'avance, on retire l'échantillon et on le numérise avec un capteur
+tactile GelSight placé sous un appareil photo monté sur une colonne verticale. Le capteur
+est un élastomère qui épouse la surface ; la stéréophotométrie sous plusieurs éclairages
+donne les normales, puis la hauteur par intégration. Chaque numérisation est ensuite
+recalée sur la première de la série, ce qui donne une suite de cartes qui montre comment
+la même zone change au fil de l'usure (figure~\ref{fig:pipeline}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      node distance=7mm and 5mm,
+      etape/.style={draw=accent,thick,rounded corners=3pt,fill=accent!7,
+        align=center,font=\small,minimum height=16mm,text width=31mm},
+      fleche/.style={-{Stealth[length=2.5mm]},thick,accent}]
+    \node[etape] (prep) {\textbf{Préparation}\\nettoyage,\\scan initial};
+    \node[etape,right=of prep] (abr) {\textbf{Abrasion}\\allers-retours à charge\\et grain fixés};
+    \node[etape,right=of abr] (scan) {\textbf{Numérisation}\\GelSight\\au palier atteint};
+    \node[etape,right=of scan] (rec) {\textbf{Recalage}\\sur le premier scan,\\zone commune};
+    \draw[fleche] (prep) -- (abr);
+    \draw[fleche] (abr) -- (scan);
+    \draw[fleche] (scan) -- (rec);
+    \draw[fleche,dashed] (scan.south) -- ++(0,-6mm) -| node[pos=0.25,below,font=\footnotesize]
+      {palier suivant, jusqu'à \SI{8000}{\milli\meter}} (abr.south);
+  \end{tikzpicture}
+  \caption{Déroulement d'un essai. L'abrasion et la numérisation alternent jusqu'à la
+  dernière distance de glissement prévue.}
+  \label{fig:pipeline}
+\end{figure}
+
+Le tableau~\ref{tab:params} résume les réglages couverts par le jeu de données.
+
+\begin{table}[H]
+  \centering
+  \caption{Réglages des essais du jeu de données (supplément de l'article et annexe du
+  mémoire).}
+  \label{tab:params}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\bfseries}p{0.27\linewidth}X@{}}
+    \toprule
+    Réglage & Valeurs \\
+    \midrule
+    Matériaux & carton, mousse, MDF, impression PLA, papier abrasif, bois tendre \\
+    Trajectoire & ligne ou cercle ; mouvement linéaire ou non linéaire \\
+    Grain abrasif & P40, P60, P80, P120, P220, P240 (ISO~6344) \\
+    Charge & masses de \SI{10}{\gram}, \SI{20}{\gram}, \SI{50}{\gram}, \SI{100}{\gram} et \SI{200}{\gram} \\
+    Vitesse de glissement & \SI{10}{\milli\meter\per\second} (nominale) \\
+    Distance de glissement & de 0 à \SI{8000}{\milli\meter}, numérisée par paliers
+      (par exemple 0, 150, 200 et \SI{300}{\milli\meter} selon l'essai) \\
+    Température & \SI{20 \pm 5}{\celsius} \\
+    Mesure du mouvement et de l'effort & système Motive, embouts en rubis, jauge de contrainte \\
+    Numérisation & GelSight, $1024\times1024$ pixels de \SI{0.06}{\milli\meter}, soit un carré de \SI{61}{\milli\meter} \\
+    Cartes enregistrées & normale, hauteur, déplacement, bump, occlusion ambiante, hillshade, avec métadonnées JSON \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Matériel}
+\label{sec:materiel}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\linewidth]{rig-photo-and-cad.jpg}
+  \caption{Le banc monté (en haut) et le modèle CAO du cadre à rails avec le chariot porte-échantillon
+  (en bas, \fichier{Picture/Assembly.png}).}
+  \label{fig:assembly}
+\end{figure}
+
+\subsection{Pièces imprimées}
+
+Toutes les pièces mécaniques sont imprimées en 3D. Le dépôt fournit pour chacune le
+fichier STL à imprimer (\fichier{Print/}), la source STEP (\fichier{Raw/}), le plan DXF
+(\fichier{Drawing/}) et une mise en plan PNG (\fichier{Picture/}). Les dimensions du
+tableau~\ref{tab:pieces} sont l'encombrement mesuré sur les STL ; le rôle est déduit du
+nom de la pièce et des photos.
+
+\begin{table}[H]
+  \centering
+  \caption{Pièces imprimées du dépôt. Encombrement des fichiers STL, en millimètres.}
+  \label{tab:pieces}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{0.26\linewidth}r>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Pièce} & \textbf{Fichier STL} & \textbf{Encombrement} & \textbf{Rôle} \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Cadre et entraînement} (\fichier{Print/Rail/})} \\
+    Rail & \fichier{Rail.stl} & $400 \times 6 \times 20$ & guide du chariot \\
+    Support de rail & \fichier{Rail_Holder.stl} & $60 \times 6 \times 298{,}5$ & tient les deux rails à l'écartement \\
+    Patin & \fichier{Rail_Ski.stl} & $58 \times 6 \times 9{,}8$ & glisse sur le rail \\
+    Poussoir & \fichier{Pusher.stl} & $268{,}5 \times 15 \times 6$ & barre qui entraîne le chariot \\
+    Support de roulement & \fichier{Holder Berring.stl} & $30 \times 25 \times 25{,}5$ & palier \\
+    Entretoise & \fichier{Seperator.stl} & $43 \times 6 \times 3{,}8$ & cale entre pièces \\
+    Support moteur & \fichier{nema17bracket_v2.stl} & $80 \times 48 \times 68$ & fixation d'un moteur NEMA~17 \\
+    Écrou T8 & \fichier{t8_nut.STL} & $22 \times 22 \times 10$ & écrou de vis trapézoïdale T8 \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Porte-masses} (\fichier{Print/Weight/})} \\
+    \SIlist{10;20;50;100;200}{\gram} & \fichier{Weight Holder <masse>.stl} & $40{,}5 \times 40{,}5 \times 4$ & reçoit la masse étalon sur le chariot \\
+    \SI{500}{\gram} & \fichier{Weight Holder 500g.stl} & $50 \times 50 \times 4$ & idem \\
+    \SI{1000}{\gram} & \fichier{Weight Holder 1000g.stl} & $60 \times 60 \times 9$ & idem \\
+    \midrule
+    \multicolumn{4}{@{}l}{\emph{Supports de numérisation} (\fichier{Print/Gelsight_Holder/})} \\
+    Support \SI{30}{\milli\meter} & \fichier{30mm Sample Holder.stl} & $40 \times 40 \times 10$ & cale un échantillon de \SI{30}{\milli\meter} sous le capteur \\
+    Support \SI{40}{\milli\meter} & \fichier{40mm Sample Holder.stl} & $50 \times 50 \times 10$ & cale un échantillon de \SI{40}{\milli\meter} \\
+    Support de table & \fichier{Benchtop Holder Square.stl} & $128 \times 60 \times 20$ & support à poignée pour la station GelSight \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \newcommand{\cad}[2]{\begin{subfigure}[b]{0.23\linewidth}\centering
+    \includegraphics[width=\linewidth,height=2.6cm,keepaspectratio]{#1}\caption{#2}\end{subfigure}}
+  \cad{rail-holder.png}{Support de rail}\hfill
+  \cad{rail-ski.png}{Patin}\hfill
+  \cad{pusher.png}{Poussoir}\hfill
+  \cad{bearing-holder.png}{Support de roulement}\\[8pt]
+  \cad{separator.png}{Entretoise}\hfill
+  \cad{weight-holder-100g.png}{Porte-masse \SI{100}{\gram}}\hfill
+  \cad{weight-holder-1000g.png}{Porte-masse \SI{1000}{\gram}}\hfill
+  \cad{benchtop-holder.png}{Support de table}
+  \caption{Vues isométriques des pièces, tirées des mises en plan du dossier \fichier{Picture/}.}
+  \label{fig:cad}
+\end{figure}
+
+\subsection{Électronique et motorisation}
+
+Le guide d'origine (mars 2025) liste les composants suivants pour motoriser le banc :
+\begin{itemize}
+  \item une carte Arduino (notée « Arduino Mega 128 ») qui pilote le système ;
+  \item un moteur pas à pas NEMA~17 ;
+  \item le câblage et les connecteurs entre le moteur et la carte ;
+  \item une alimentation \SI{9}{\volt} (pile ou adaptateur) ;
+  \item une plaque d'essai (breadboard) pour les connexions ;
+  \item l'IDE Arduino sur un PC, relié à la carte par USB ;
+  \item un cadre de déplacement à courroie crantée.
+\end{itemize}
+
+\begin{aconfirmer}
+\small
+\begin{itemize}[leftmargin=*]
+  \item Modèle exact de la carte : « Mega 128 » ne correspond pas à un produit Arduino
+    courant (Mega 2560 ?).
+  \item Transmission : le guide parle de courroie crantée, mais le dépôt contient un support
+    NEMA~17 et un écrou T8, ce qui suggère une vis trapézoïdale.
+  \item Pilote du moteur pas à pas : non mentionné ; une carte Arduino ne peut pas
+    alimenter un NEMA~17 directement.
+  \item Alimentation : \SI{9}{\volt} semble faible pour un NEMA~17 ; tension et courant réels ?
+  \item Code de contrôle (firmware) : absent du dépôt.
+\end{itemize}
+\end{aconfirmer}
+
+\subsection{Mesure de l'effort}
+
+L'annexe du mémoire indique que le mouvement et l'effort sont suivis pendant les essais
+avec un système Motive, des embouts en rubis et une jauge de contrainte. La
+figure~\ref{fig:daq} montre le matériel d'acquisition.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{force-daq.jpg}
+  \caption{Matériel d'acquisition de l'effort : conditionneur et carte d'acquisition
+  National Instruments reliés au PC.}
+  \label{fig:daq}
+\end{figure}
+
+\subsection{Station de numérisation GelSight}
+
+La numérisation se fait sur un GelSight de table : un appareil photo avec objectif macro
+monté sur une colonne verticale, au-dessus d'une plaque de verre éclairée par des DEL
+(figure~\ref{fig:station}). Le capteur est une pastille d'élastomère posée sur
+l'échantillon.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.58\linewidth}
+    \includegraphics[width=\linewidth]{gelsight-station.jpg}
+    \caption{Station complète : colonne, appareil photo, plateau et logiciel.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.39\linewidth}
+    \includegraphics[width=\linewidth]{gelsight-sample.jpg}
+    \caption{Pastille posée sur un échantillon dans son support imprimé.}
+  \end{subfigure}
+  \caption{Station de numérisation GelSight.}
+  \label{fig:station}
+\end{figure}
+
+Le tableau~\ref{tab:gelsight} reprend les réglages recommandés par le guide d'utilisation
+GelSight pour un boîtier Canon T3i avec un objectif macro MP-E~\SI{65}{\milli\meter}
+1X--5X. Le réglage ISO en mode \fichier{Live View} éclaire seulement la prévisualisation et
+ne change pas l'image prise avec \fichier{Scan}.
+
+\begin{table}[H]
+  \centering
+  \caption{Réglages recommandés par GelSight selon le grossissement (Canon T3i, MP-E~\SI{65}{\milli\meter}).
+  CV : champ de vision ; LV : \texttt{Live View}.}
+  \label{tab:gelsight}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}cccllcccc@{}}
+    \toprule
+    \textbf{Gross.} & \textbf{CV H (mm)} & \textbf{CV V (mm)} & \textbf{Gel} & \textbf{Cible} &
+    \textbf{Pose} & \textbf{Ouv.} & \textbf{ISO} & \textbf{ISO LV} \\
+    \midrule
+    1X & 22,4 & 14,9 & \SI{38}{\milli\meter} (1,5") & BGA D07 S10 & \SI{0.5}{\second} & F/9 & 100 & 100 \\
+    2X & 14,2 & 9,4  & \SI{38}{\milli\meter} (1,5") & BGA D03 S10 & \SI{1}{\second}   & F/9 & 100 & 100 \\
+    3X & 11,0 & 7,3  & \SI{32}{\milli\meter} (1,25") & BGA D03 S05 & \SI{2}{\second}  & F/8 & 100 & 100 \\
+    4X & 5,5  & 3,7  & \SI{32}{\milli\meter} (1,25") & BGA D03 S05 & \SI{2}{\second}  & F/8 & 100 & 100 \\
+    5X & 4,0  & 2,9  & \SI{29}{\milli\meter} (1,125") & BGA D03 S05 & \SI{2}{\second} & F/8 & 100 & 100 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{aconfirmer}
+\small Le mémoire mentionne un Canon EOS 5D Mark III (images de $6022\times4024$ pixels,
+six DEL polarisées), alors que le tableau ci-dessus vise un Canon T3i. Quel boîtier et
+quel grossissement ont servi aux scans du jeu de données ?
+\end{aconfirmer}
+
+\paragraph{Consommables.}
+\begin{itemize}
+  \item Lingettes sans peluches (McMaster-Carr 7089T31) pour nettoyer le verre.
+  \item Alcool isopropylique à 91\,\% en vaporisateur.
+  \item Ruban double face 3M VHB 2" (McMaster-Carr 76665A89), pour les fixations et pour
+    nettoyer la face réfléchissante du gel.
+  \item Disques de verre pour supporter les échantillons, par exemple \num{2.5}" de diamètre et
+    1/4" d'épaisseur (McMaster-Carr 8477K78).
+  \item Pastilles de gel de rechange (figure~\ref{fig:pads}).
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{gelsight-pads.jpg}
+  \caption{Pastilles d'élastomère GelSight de rechange, rangées dans des sachets identifiés.}
+  \label{fig:pads}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Échantillons}
+\label{sec:echantillons}
+
+Le guide d'origine donne des échantillons de \qtyproduct{50 x 40}{\milli\meter} et
+\SI{4}{\milli\meter} d'épaisseur. On peut les obtenir de deux façons.
+
+\paragraph{Moulage.} Pour un matériau coulé : nettoyer le moule, y verser le matériau
+liquide, le laisser durcir, puis démouler et vérifier
+les dimensions. Le modèle du moule est montré à la figure~\ref{fig:moule}a ; le dossier
+\fichier{Drawing/Mold/} contient aussi un gabarit SVG (\fichier{20240430_16_Holes.svg},
+format A4).
+
+\paragraph{Fabrication à partir du modèle CAO.} Pour un matériau en plaque ou imprimable :
+partir du modèle d'échantillon (figure~\ref{fig:moule}b), l'imprimer ou le découper, puis
+vérifier les dimensions.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.3\linewidth}\centering
+    \includegraphics[width=\linewidth,height=3.4cm,keepaspectratio]{mold.png}\caption{Moule}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.3\linewidth}\centering
+    \includegraphics[width=\linewidth,height=3.4cm,keepaspectratio]{sample.png}\caption{Échantillon}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.3\linewidth}\centering
+    \includegraphics[width=\linewidth,height=3.4cm,keepaspectratio]{sample-holder-30.png}\caption{Support de numérisation}
+  \end{subfigure}
+  \caption{Modèles CAO du moule, de l'échantillon et du support qui le tient sous le capteur.}
+  \label{fig:moule}
+\end{figure}
+
+Avant un essai : choisir le matériau, nettoyer la surface pour retirer poussière et
+graisse, et fixer l'échantillon dans le porte-échantillon du chariot.
+
+\begin{aconfirmer}
+\small Les supports de numérisation sont prévus pour des échantillons carrés de 30 et
+\SI{40}{\milli\meter}, pas de \qtyproduct{50 x 40}{\milli\meter}. Quelle taille ont les
+échantillons du jeu de données, et quels matériaux ont été moulés ?
+\end{aconfirmer}
+
+% ---------------------------------------------------------------------------
+\section{Montage du banc}
+\label{sec:montage}
+
+\begin{enumerate}
+  \item \textbf{Imprimer les pièces} du dossier \fichier{Print/} (tableau~\ref{tab:pieces}).
+  \item \textbf{Assembler le cadre} : rails, supports de rail et chariot, d'après la mise en plan
+    d'ensemble (figure~\ref{fig:assembly} et \fichier{Assembly.png} dans \fichier{Picture/}).
+  \item \textbf{Poser le papier abrasif} du grain voulu sous le chariot, bien à plat.
+  \item \textbf{Monter le moteur} NEMA~17 sur son support et le relier au poussoir.
+  \item \textbf{Installer la carte Arduino} et la relier au moteur, puis à l'alimentation.
+  \item \textbf{Téléverser le code de contrôle} depuis l'IDE Arduino.
+  \item \textbf{Faire des essais à vide} pour vérifier la course et la vitesse avant de
+    charger un échantillon.
+\end{enumerate}
+
+% ---------------------------------------------------------------------------
+\section{Déroulement d'un essai}
+\label{sec:essai}
+
+Chaque essai suit la même séquence (figure~\ref{fig:pipeline}) :
+\begin{enumerate}
+  \item Nettoyer l'échantillon et faire un \textbf{scan initial} GelSight
+    (section~\ref{sec:gelsight}).
+  \item Placer l'échantillon dans le chariot, poser le porte-masse et la masse choisie
+    (\SIrange{10}{200}{\gram}).
+  \item Lancer les \textbf{allers-retours} à \SI{10}{\milli\meter\per\second} jusqu'à la
+    distance du premier palier.
+  \item Retirer l'échantillon, le \textbf{numériser} et noter la distance cumulée.
+  \item Recommencer jusqu'au dernier palier (au plus \SI{8000}{\milli\meter} dans le jeu de
+    données).
+  \item \textbf{Recaler} toutes les numérisations sur la première (section~\ref{sec:recalage}).
+\end{enumerate}
+
+Noter pour chaque essai le matériau, la trajectoire, le grain, la masse, la distance
+cumulée de chaque palier et le numéro de répétition : ce sont les clés de l'arborescence
+du jeu de données (section~\ref{sec:donnees}).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.26\linewidth}
+    \includegraphics[width=\linewidth]{worn-coupon.jpg}
+    \caption{Échantillon usé.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.70\linewidth}
+    \includegraphics[width=0.49\linewidth]{normals-1.jpg}\hfill
+    \includegraphics[width=0.49\linewidth]{normals-3.jpg}\\[3pt]
+    \includegraphics[width=0.49\linewidth]{normals-5.jpg}\hfill
+    \includegraphics[width=0.49\linewidth]{normals-8.jpg}
+    \caption{Cartes de normales recalées : 1\textsuperscript{re}, 3\textsuperscript{e},
+    5\textsuperscript{e} et 8\textsuperscript{e} numérisation.}
+  \end{subfigure}
+  \caption{Résultat d'un essai. La bande des passages se forme au milieu et se creuse d'un
+  scan à l'autre, tandis que le relief hors de la bande reste en place.}
+  \label{fig:resultat}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Numérisation GelSight}
+\label{sec:gelsight}
+
+\subsection{Avant la première mesure}
+\begin{itemize}
+  \item Créer un dossier (par exemple \fichier{Scans}) sur un disque où l'on peut lire et écrire.
+  \item Au premier lancement de GSCapture, indiquer ce dossier comme bibliothèque via
+    \fichier{File > Paths}.
+  \item Si MountainsMap sert à l'analyse, désactiver l'aperçu de l'explorateur Windows,
+    qui ralentit l'ouverture des fichiers.
+\end{itemize}
+
+\subsection{Prise de mesure et calibration}
+\begin{enumerate}
+  \item \textbf{Lancer} l'exécutable \fichier{GSCapture} ; il s'ouvre en mode \emph{Library}.
+  \item \textbf{Se connecter} au capteur avec \fichier{Device > Connect}. Vérifier que
+    l'appareil photo est allumé et que les deux câbles USB sont branchés (appareil photo et
+    électronique).
+  \item \textbf{Créer un ensemble} de mesures avec \fichier{New Set}.
+  \item \textbf{Régler} vitesse, ouverture et ISO (tableau~\ref{tab:gelsight}), choisir
+    l'éclairage et faire la mise au point en \fichier{Live View}. Choisir \fichier{Single Image}
+    ou \fichier{Scan}.
+  \item \textbf{Nommer et capturer} : saisir le nom puis cliquer sur \fichier{Scan}. Chaque
+    capture crée un dossier avec un fichier \fichier{scan.yaml}.
+  \item \textbf{Calibrer} : ouvrir un dossier de scan (ou son \fichier{scan.yaml}) et cliquer
+    sur \fichier{Calibrate}. Choisir le préréglage BGA qui correspond à la cible.
+  \item Avec l'outil \fichier{Circle}, placer deux cercles adjacents (ou plus) centrés sur
+    des billes, puis cliquer sur \fichier{Extrapolate}.
+  \item Zoomer pour ajuster les cercles dans les coins de l'image, cliquer sur
+    \fichier{Update} après chaque correction ; \fichier{Resize} change leur taille.
+  \item Cliquer sur \fichier{Save} une fois l'alignement bon.
+  \item \textbf{Calculer le modèle} : sélectionner les fichiers de calibration (en général
+    quatre fichiers BGA) et la référence \fichier{Glass Flat}, nommer le modèle et cliquer sur
+    \fichier{Compute}. Il est enregistré par défaut sous \fichier{model.yaml}.
+\end{enumerate}
+
+\subsection{Capture et reconstruction 3D}
+\begin{enumerate}
+  \item Après le calcul du modèle, cliquer sur \fichier{Capture}.
+  \item Choisir le canal DEL et activer \fichier{Live View} pour la mise au point ; le bouton
+    \fichier{10X} aide pour le réglage fin.
+  \item Saisir le nom puis cliquer sur \fichier{Scan} pour capturer tous les canaux DEL.
+  \item Sélectionner le dossier du scan et choisir \fichier{File > Generate 3D}.
+  \item Régler l'algorithme, le nom du fichier et le niveau de \fichier{Detrend}, puis
+    cliquer sur \fichier{Process Scan}.
+  \item Ouvrir le fichier TMD produit (double-clic) pour voir la surface en 3D
+    (figure~\ref{fig:reconstruction}).
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{gelsight-reconstruction.jpg}
+  \caption{Surface reconstruite affichée dans le logiciel GelSight, hauteur en fausses couleurs.}
+  \label{fig:reconstruction}
+\end{figure}
+
+\paragraph{Outils facultatifs.} Le menu \fichier{Light Direction} change la direction
+d'éclairage du rendu ; décocher \fichier{Color Height} donne un rendu en niveaux de gris ;
+l'outil \fichier{Rectangle} recadre la zone utile ; essayer plusieurs niveaux de
+\fichier{Detrend} puis \fichier{Compute 3D Model} pour corriger la planéité.
+
+\paragraph{Bonnes pratiques.} Poser le capteur bien à plat sur l'échantillon, toujours
+dans le même support, et garder les mêmes réglages d'un palier à l'autre. Faire un scan
+avant toute usure : il sert de référence pour le recalage.
+
+% ---------------------------------------------------------------------------
+\section{Recalage et données}
+\label{sec:recalage}
+
+Un échantillon ne revient jamais exactement à la même place sous le capteur, donc chaque
+scan est recalé sur le premier de sa série. On détecte des points SIFT, on apparie leurs
+descripteurs avec FLANN et on ne garde, avec RANSAC, que les paires compatibles avec un
+même mouvement. Une similitude (rotation, translation, échelle uniforme) ramène ensuite
+chaque scan sur la référence. La même transformation s'applique à la hauteur et aux
+autres cartes scalaires ; pour les normales, la rotation tourne aussi les composantes
+$(n_x, n_y)$, puis chaque vecteur est renormalisé. Enfin, toutes les cartes de la série
+sont recadrées sur la zone vue par tous les scans, pour que les bords vus par certains
+scans seulement ne passent pas pour un changement de la surface.
+
+\subsection{Organisation des fichiers}
+\label{sec:donnees}
+
+Le jeu de données range chaque essai selon l'arborescence
+\begin{center}
+  \fichier{Material/[Shape]/[Direction]/[Grit]/[Load]/[Distance]/[Replicate]/Maps}
+\end{center}
+avec les cartes en PNG (\fichier{ao}, \fichier{bump}, \fichier{displacement},
+\fichier{height}, \fichier{hillshade}, \fichier{normal}), les métadonnées en JSON et une
+table récapitulative en Parquet. Les mesures brutes restent au format TMD de TrueMap~v6 ;
+la bibliothèque \fichier{truemapdata} les lit et en tire les cartes de hauteur.
+
+% ---------------------------------------------------------------------------
+\section{Entretien et sécurité}
+\label{sec:entretien}
+
+\begin{itemize}
+  \item Nettoyer le verre et le gel à l'alcool isopropylique avec des lingettes sans
+    peluches ; changer la pastille quand elle est marquée.
+  \item Refaire la calibration GelSight si le boîtier, l'objectif ou le gel change.
+  \item Vérifier régulièrement le serrage des pièces imprimées et les connexions électriques.
+  \item Aspirer la poussière d'abrasion entre deux essais.
+  \item Garder les mains hors de la course du chariot pendant que le moteur tourne, et
+    couper l'alimentation avant d'intervenir sur le banc.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Questions ouvertes}
+\label{sec:questions}
+
+Ces points ne sont pas précisés dans les sources (guide d'origine, dépôt, article et
+mémoire) et devraient être complétés :
+\begin{enumerate}
+  \item Modèle de la carte Arduino, pilote du moteur pas à pas, tension et courant de
+    l'alimentation.
+  \item Transmission réelle : courroie crantée ou vis trapézoïdale T8 ? Pas, longueur et
+    course du chariot.
+  \item Code de contrôle (firmware) et réglage de la vitesse de \SI{10}{\milli\meter\per\second} :
+    à ajouter au dépôt.
+  \item Visserie, roulements et autres pièces du commerce, avec leurs quantités.
+  \item Câblage : schéma de raccordement de la carte, du pilote et du moteur.
+  \item Taille des échantillons du jeu de données (\qtyproduct{50 x 40}{\milli\meter} selon le
+    guide, 30 ou \SI{40}{\milli\meter} selon les supports) et matériaux moulés.
+  \item Boîtier et grossissement utilisés pour les scans (Canon T3i ou EOS 5D Mark III).
+  \item Branchement de la jauge de contrainte et du système Motive sur le banc.
+  \item Le guide d'origine montrait une photo de plaque noire découpée sous quatre
+    légendes différentes (base, Arduino, pile, courroie) : de quelle pièce s'agit-il ?
+\end{enumerate}
+
+\end{document}
